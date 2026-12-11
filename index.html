@@ -776,7 +776,7 @@ async function verifyAccountEmailOtp(){
  const token=String($("emailOtpInput")?.value||"").trim();
  const status=$("emailChangeStatus"),btn=$("verifyEmailOtpBtn");
  if(!email||!$("newEmailInput").checkValidity())return toast("Enter the new email address again.",true);
- if(!/^\\d{6}$/.test(token))return toast("Enter the 6-digit code from your new email.",true);
+ if(!/^\d{6}$/.test(token))return toast("Enter the 6-digit code from your new email.",true);
  btn.disabled=true;btn.textContent="Verifying…";status.textContent="Verifying the code…";
  try{
   const {data,error}=await sb.auth.verifyOtp({email,token,type:"email_change"});
