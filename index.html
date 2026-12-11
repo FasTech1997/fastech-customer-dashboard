@@ -283,7 +283,7 @@
  <div id="orderDetailsModal" class="hidden" style="position:fixed;inset:0;z-index:999;background:#020b18dd;overflow:auto;padding:18px"><div class="card" style="max-width:700px;margin:24px auto"><button class="btn outline" onclick="backToOrderHistory()">← Back to Order History</button><div id="orderDetailsContent" style="margin-top:16px"></div></div></div>
  <section class="section" id="transactions"><div class="card"><h2>Transactions</h2><p class="sub">All wallet, refill, rental and service transactions.</p><div class="tablewrap"><table class="table"><thead><tr><th>Date</th><th>Type</th><th>Description</th><th>Amount</th><th>Status</th></tr></thead><tbody id="allTx"><tr><td colspan="5" style="color:#9ab7d8">No transactions yet.</td></tr></tbody></table></div></div></section>
  <section class="section" id="support"><div class="card"><h2>Customer Support</h2><p class="sub">Send a message to the FasTech support team.</p><div class="field"><label>Subject</label><input id="ticketSubject" placeholder="Example: Payment not confirmed"></div><div class="field"><label>Category</label><select id="ticketCategory"><option value="payment">Payment</option><option value="tool">Tool</option><option value="rental">Rental</option><option value="account">Account</option><option value="general">Other</option></select></div><div class="field"><label>Priority</label><select id="ticketPriority"><option>normal</option><option>high</option></select></div><div class="field"><label>Message</label><textarea id="ticketMessage" placeholder="Describe your issue"></textarea></div><button class="btn blue" id="ticketBtn">Submit Ticket</button><div id="ticketStatus" class="message"></div></div></section>
- <section class="section" id="profile"><div class="card"><h2>My Profile</h2><p class="sub">Update your customer profile details.</p><div class="field"><label>Full Name</label><input id="profileInput"></div><button class="btn blue" onclick="saveProfile()">Save Profile</button></div></section>
+ <section class="section" id="profile"><div class="card"><h2>My Profile</h2><p class="sub">Update your customer profile details.</p><div class="field"><label>Full Name</label><input id="profileInput" autocomplete="name"></div><button class="btn blue" onclick="saveProfile()">Save Profile</button><hr style="border:0;border-top:1px solid #1b4d86;margin:22px 0"><h2>Login Email</h2><p class="sub">View your current sign-in email or request a change. A confirmation link will be sent before the new email becomes active.</p><div class="field"><label>Current Login Email</label><input id="currentEmailInput" type="email" readonly aria-readonly="true"></div><div class="field"><label>New Login Email</label><input id="newEmailInput" type="email" autocomplete="email" placeholder="Enter your correct email address"></div><button class="btn outline" id="changeEmailBtn" type="button" onclick="updateAccountEmail()">Send Email Change Confirmation</button><div id="emailChangeStatus" class="message" aria-live="polite"></div></div></section>
  <div class="footer"><span>© 2025 FasTech. All rights reserved.</span><span>Fast · Secure · Reliable · For Everyone</span><span>support: alubiassan70@gmail.com · WhatsApp: 0999761141</span></div>
 
 <a class="whatsapp-support" href="https://wa.me/265999761141?text=Hello%20FasTech%20Support%2C%20I%20need%20help%20with%20my%20account." target="_blank" rel="noopener noreferrer" aria-label="Chat with FasTech Support on WhatsApp">
@@ -364,7 +364,7 @@ async function enterApp(user){
  currentProfile=profile||{};
  updateTimeGreeting();
  const name=currentProfile.full_name||user.email?.split("@")[0]||"Customer";
- $("sideName").textContent=name;$("topName").textContent=name;const welcomeNameEl=$("welcomeName");if(welcomeNameEl)welcomeNameEl.textContent=name;$("sideEmail").textContent=user.email||"Customer account";const profileInputEl=$("profileInput");if(profileInputEl)profileInputEl.value=name;
+ $("sideName").textContent=name;$("topName").textContent=name;const welcomeNameEl=$("welcomeName");if(welcomeNameEl)welcomeNameEl.textContent=name;$("sideEmail").textContent=user.email||"Customer account";const profileInputEl=$("profileInput");if(profileInputEl)profileInputEl.value=name;const currentEmailEl=$("currentEmailInput");if(currentEmailEl)currentEmailEl.value=user.email||"";const newEmailEl=$("newEmailInput");if(newEmailEl)newEmailEl.value="";
  $("authScreen").classList.add("hidden");$("appScreen").classList.remove("hidden");try{await loadDashboardData()}catch(err){console.error("FasTech dashboard load error:",err);toast("Signed in, but dashboard data could not load: "+(err?.message||"Please refresh."),true)}finally{enteringUserId=null}
 }
 async function loadDashboardData(){
@@ -751,6 +751,21 @@ async function saveProfile(){
  const name=$("profileInput").value.trim();if(name.length<2)return toast("Enter a valid name.",true);
  const {error}=await sb.from("profiles").update({full_name:name,updated_at:new Date().toISOString()}).eq("id",currentUser.id);
  if(error)return toast(error.message,true);currentProfile.full_name=name;$("sideName").textContent=name;$("topName").textContent=name;$("welcomeName").textContent=name;toast("Profile saved.")
+}
+async function updateAccountEmail(){
+ if(!currentUser)return toast("Please sign in again before changing your email.",true);
+ const input=$("newEmailInput"),status=$("emailChangeStatus"),btn=$("changeEmailBtn");
+ const email=String(input?.value||"").trim().toLowerCase();
+ if(!email||!input.checkValidity())return toast("Enter a valid new email address.",true);
+ if(email===String(currentUser.email||"").toLowerCase())return toast("That is already your current login email.",true);
+ btn.disabled=true;btn.textContent="Sending confirmation…";status.textContent="Requesting email change…";
+ try{
+  const {data,error}=await sb.auth.updateUser({email});
+  if(error)throw error;
+  status.textContent="Confirmation request sent to "+email+". Open that inbox and click the confirmation link. Your login email will change only after confirmation; until then, keep using "+currentUser.email+" to sign in.";
+  input.value="";toast("Email change confirmation requested. Check the new inbox.");
+ }catch(e){status.textContent=e?.message||"Could not request the email change.";toast(e?.message||"Could not request the email change.",true)}
+ finally{btn.disabled=false;btn.textContent="Send Email Change Confirmation"}
 }
 $("loginTab").onclick=()=>{$("loginTab").classList.add("active");$("registerTab").classList.remove("active");$("loginForm").classList.remove("hidden");$("registerForm").classList.add("hidden");message("")};
 $("registerTab").onclick=()=>{$("registerTab").classList.add("active");$("loginTab").classList.remove("active");$("registerForm").classList.remove("hidden");$("loginForm").classList.add("hidden");message("")};
